@@ -39,7 +39,11 @@ export interface Env {
   /** Google OAuth client secret, a secret: `npx wrangler secret put GOOGLE_CLIENT_SECRET`. Also keys
    * the HMAC of the short-lived OAuth state cookie. Without it sign-in stays off */
   GOOGLE_CLIENT_SECRET?: string
-  /** The site's own origin (wrangler var), e.g. https://tripfolio.genelee-pro.workers.dev: the
-   * OAuth redirect_uri and the post-login redirect are built from it, never from the request */
+  /** The site's canonical origin (wrangler var), e.g. https://tripfolio.genelee.dev: the OAuth
+   * redirect_uri and the post-login redirect are built from it, never from an arbitrary request */
   APP_ORIGIN?: string
+  /** Other origins the same Worker answers on (wrangler var, comma-separated), e.g. the old
+   * https://tripfolio.genelee-pro.workers.dev: a sign-in started there comes back there. Each one
+   * must also be an authorized redirect URI in the Google OAuth client */
+  APP_ORIGINS?: string
 }

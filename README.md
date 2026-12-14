@@ -2,7 +2,7 @@
 
 An offline-first trip planner and shared wallet for a small group of friends: plan the itinerary together, log expenses in any currency on the road, and let the app work out who owes whom.
 
-**Live:** https://tripfolio.genelee-pro.workers.dev (no account needed: create a trip and share the invite link)
+**Live:** https://tripfolio.genelee.dev (also https://tripfolio.genelee-pro.workers.dev) (no account needed: create a trip and share the invite link)
 
 ![Tripfolio home screen in English](docs/screenshots/home.png)
 

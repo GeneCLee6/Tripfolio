@@ -15,7 +15,7 @@ Tripfolio 是**一個 Cloudflare Worker**（`tripfolio`）：同一個 Worker �
 
 | 環境 | Worker | 網址 | D1 | R2 | Durable Object 資料 |
 | --- | --- | --- | --- | --- | --- |
-| 正式 | `tripfolio` | <https://tripfolio.genelee-pro.workers.dev> | `tripfolio` | `tripfolio-media`、`tripfolio-backups` | 正式站自己的 |
+| 正式 | `tripfolio` | <https://tripfolio.genelee.dev>（自訂網域，`wrangler.jsonc` 的 `routes`）；舊網址 <https://tripfolio.genelee-pro.workers.dev> 照常可用 | `tripfolio` | `tripfolio-media`、`tripfolio-backups` | 正式站自己的 |
 | PR 預覽 | `tripfolio-pr-<PR 號>` | `https://tripfolio-pr-<號>.genelee-pro.workers.dev` | `tripfolio-staging`（所有預覽共用） | 與正式站相同的兩個 bucket | 每個預覽自己的，PR 關閉時隨 Worker 刪除 |
 | staging（手動） | `tripfolio-preview` | `https://tripfolio-preview.genelee-pro.workers.dev` | `tripfolio-staging` | 同上 | 自己的 |
 
@@ -400,8 +400,9 @@ query TripfolioUsage($account: String!, $since: Time!, $until: Time!, $sinceDate
 1. <https://console.cloud.google.com/> 建一個專案（例如 `tripfolio`）。
 2. 「APIs & Services → OAuth consent screen」（新版叫 Google Auth Platform → Branding／Audience／Data access）：User type **External**；App name「旅誌 Tripfolio」、support email、developer email；scopes 只要 `openid`、`.../auth/userinfo.email`、`.../auth/userinfo.profile`（都是非敏感，不需審核）。發布狀態可以留在 **Testing** 並把朋友的 Gmail 加進 Test users（上限 100 人，但 Testing 狀態的授權 7 天會過期要重登）；要免重登就按 **Publish app**（只用基本 scope，不用送審）。
 3. 「Credentials → Create credentials → OAuth client ID」：Application type **Web application**。
-   - Authorized JavaScript origins：`https://tripfolio.genelee-pro.workers.dev`（staging 要測再加 `https://tripfolio-preview.genelee-pro.workers.dev`）。
+   - Authorized JavaScript origins：`https://tripfolio.genelee.dev`、`https://tripfolio.genelee-pro.workers.dev`（staging 要測再加 `https://tripfolio-preview.genelee-pro.workers.dev`）。
    - **Authorized redirect URIs**（要一字不差）：
+     - `https://tripfolio.genelee.dev/api/auth/google/callback`
      - `https://tripfolio.genelee-pro.workers.dev/api/auth/google/callback`
      - （選用）`https://tripfolio-preview.genelee-pro.workers.dev/api/auth/google/callback`
 4. 記下 Client ID（`…apps.googleusercontent.com`）與 Client secret。
@@ -415,7 +416,7 @@ npx wrangler secret put GOOGLE_CLIENT_SECRET               # 正式
 npx wrangler secret put GOOGLE_CLIENT_SECRET --env preview # staging（要測才放）
 ```
 
-`APP_ORIGIN` 已在 `wrangler.jsonc`（正式 `https://tripfolio.genelee-pro.workers.dev`、preview `https://tripfolio-preview.genelee-pro.workers.dev`）；網址若改了要同時改這裡與 Console 的 redirect URI。`redirect_uri` 與登入後的跳轉一律由 `APP_ORIGIN` 組，不看請求的 host。**PR 預覽**（`tripfolio-pr-<號>`）的網址不在 redirect URI 清單上、也沒有 secret，所以預覽站上登入一律關閉；要測就用 staging。`GOOGLE_CLIENT_SECRET` 同時是 OAuth state cookie 的 HMAC 金鑰，換 secret 只會讓正在登入中（10 分鐘內）的人要重按一次。
+`APP_ORIGIN` 已在 `wrangler.jsonc`（正式 `https://tripfolio.genelee.dev`、preview `https://tripfolio-preview.genelee-pro.workers.dev`）；正式站另有 `APP_ORIGINS`（逗號分隔，現在是舊網址 `https://tripfolio.genelee-pro.workers.dev`）。網址若改了要同時改這裡與 Console 的 redirect URI。`redirect_uri` 與登入後的跳轉：請求的 origin 是 `APP_ORIGIN` 或 `APP_ORIGINS` 之一就用它（state cookie 只屬於發起登入的那個網域，所以要回到同一個網域），其他任何 host 一律用 `APP_ORIGIN`，不會照抄請求的 host。**PR 預覽**（`tripfolio-pr-<號>`）的網址不在 redirect URI 清單上、也沒有 secret，所以預覽站上登入一律關閉；要測就用 staging。`GOOGLE_CLIENT_SECRET` 同時是 OAuth state cookie 的 HMAC 金鑰，換 secret 只會讓正在登入中（10 分鐘內）的人要重按一次。
 
 ### 13.3 行為與安全
 
