@@ -6,6 +6,10 @@
   "main": "./worker/index.ts",
   "compatibility_date": "2026-09-01",
   "observability": { "enabled": true },
+  // Production answers on its custom domain (genelee.dev zone, same account) and keeps the old
+  // workers.dev URL. Routes are inherited by environments, so env.preview clears them
+  "workers_dev": true,
+  "routes": [{ "pattern": "tripfolio.genelee.dev", "custom_domain": true }],
   "assets": {
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
@@ -50,8 +54,10 @@
     "FX_API_URL": "https://open.er-api.com",
     // Optional Google sign-in (e1-t06, DEPLOY.md §13): empty client id = off. The client secret is
     // a secret: `npx wrangler secret put GOOGLE_CLIENT_SECRET`. APP_ORIGIN builds the redirect_uri
+    // (canonical); a sign-in started on one of APP_ORIGINS comes back to that origin instead
     "GOOGLE_CLIENT_ID": "",
-    "APP_ORIGIN": "https://tripfolio.genelee-pro.workers.dev"
+    "APP_ORIGIN": "https://tripfolio.genelee.dev",
+    "APP_ORIGINS": "https://tripfolio.genelee-pro.workers.dev"
   },
   // Staging and pull request previews (DEPLOY.md §2): separate Workers, so each has its own Durable
   // Object storage and never touches production's. Bindings and vars are not inherited from the
@@ -60,6 +66,9 @@
   "env": {
     "preview": {
       "name": "tripfolio-preview",
+      // Never the production custom domain: staging and PR previews stay on workers.dev
+      "workers_dev": true,
+      "routes": [],
       // No cron here: previews have no backups, and many Workers would use up the account's cron limit
       "triggers": { "crons": [] },
       "durable_objects": {

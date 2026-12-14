@@ -14,8 +14,8 @@
 //
 // A login never replaces memberTokens: every /api/trips/:id/* call still needs one. CSRF: the
 // cookies are SameSite=Lax (no cross-site POST carries them) and the callback needs the state from
-// the signed cookie. redirect_uri is always APP_ORIGIN + the callback path, never the request's
-// host. Nothing sensitive (codes, tokens, emails) is logged. Expired sessions rows are left for
+// the signed cookie. redirect_uri is APP_ORIGIN + the callback path, or another configured
+// origin (APP_ORIGINS) when the request came in on it, never an arbitrary request host. Nothing sensitive (codes, tokens, emails) is logged. Expired sessions rows are left for
 // the cleanup cron (worker/cleanup.ts, a later batch: DELETE FROM sessions WHERE expiresAt < now).
 
 import type {
@@ -78,25 +78,42 @@ interface GoogleConfig {
   origin: string
 }
 
-/** null unless GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and a valid APP_ORIGIN are all set */
-export function googleConfig(env: Env): GoogleConfig | null {
-  const clientId = env.GOOGLE_CLIENT_ID?.trim()
-  const clientSecret = env.GOOGLE_CLIENT_SECRET?.trim()
-  const rawOrigin = env.APP_ORIGIN?.trim()
-  if (!clientId || !clientSecret || !rawOrigin) return null
+/** A configured origin, normalised (https, or http on localhost), or null */
+function parseOrigin(raw: string): string | null {
   let origin: string
   try {
-    origin = new URL(rawOrigin).origin
+    origin = new URL(raw.trim()).origin
   } catch {
     return null
   }
   if (!origin.startsWith('https://') && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin))
     return null
+  return origin
+}
+
+/**
+ * null unless GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and a valid APP_ORIGIN are all set. The
+ * origin is the request's own when it is APP_ORIGIN or one of APP_ORIGINS (the site answers on
+ * more than one host name, and the state cookie is host-only, so the callback must come back to
+ * the host that started the flow); any other request host gets APP_ORIGIN.
+ */
+export function googleConfig(env: Env, requestUrl?: URL): GoogleConfig | null {
+  const clientId = env.GOOGLE_CLIENT_ID?.trim()
+  const clientSecret = env.GOOGLE_CLIENT_SECRET?.trim()
+  const canonical = parseOrigin(env.APP_ORIGIN ?? '')
+  if (!clientId || !clientSecret || !canonical) return null
+  const allowed = new Set([canonical])
+  for (const extra of (env.APP_ORIGINS ?? '').split(',')) {
+    const origin = extra.trim() ? parseOrigin(extra) : null
+    if (origin) allowed.add(origin)
+  }
+  const requested = requestUrl?.origin
+  const origin = requested && allowed.has(requested) ? requested : canonical
   return { clientId, clientSecret, origin }
 }
 
-function requireConfig(env: Env): GoogleConfig {
-  const config = googleConfig(env)
+function requireConfig(env: Env, requestUrl?: URL): GoogleConfig {
+  const config = googleConfig(env, requestUrl)
   if (!config) throw new ApiError(503, AUTH_DISABLED, 'Google sign-in is not configured')
   return config
 }
@@ -277,7 +294,7 @@ const clearStateCookie = () => authCookie(STATE_COOKIE, '', 0, STATE_COOKIE_PATH
 
 /** GET /api/auth/google/start */
 export async function googleStart(c: RouteContext): Promise<Response> {
-  const config = requireConfig(c.env)
+  const config = requireConfig(c.env, c.url)
   await enforceLimit(c.env.DB, `ip:auth-google:${clientIp(c.request)}`, AUTH_LIMITS.google)
   const state: OAuthState = {
     state: randomUrl(16),
@@ -310,7 +327,7 @@ class CallbackError extends Error {}
 
 /** GET /api/auth/google/callback: always a redirect back to the app (`?signin=failed` on error) */
 export async function googleCallback(c: RouteContext): Promise<Response> {
-  const config = requireConfig(c.env)
+  const config = requireConfig(c.env, c.url)
   await enforceLimit(c.env.DB, `ip:auth-google:${clientIp(c.request)}`, AUTH_LIMITS.google)
   try {
     const params = c.url.searchParams

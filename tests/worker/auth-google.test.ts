@@ -175,6 +175,26 @@ describe('start', () => {
     const location = new URL(response.headers.get('location')!)
     expect(location.searchParams.get('redirect_uri')).toBe(`${ORIGIN}/api/auth/google/callback`)
   })
+
+  it('uses the request origin when it is one of APP_ORIGINS (start and callback)', async () => {
+    // The harness serves https://trip.test: the old host name the Worker also answers on
+    h.env.APP_ORIGINS = 'https://other.example, https://trip.test'
+    const s = await start()
+    expect(s.location.searchParams.get('redirect_uri')).toBe('https://trip.test/api/auth/google/callback')
+    google.idToken = await idToken(goodClaims(s.payload.nonce))
+    const response = await h.raw('GET', `/api/auth/google/callback?code=abc&state=${s.payload.state}`, {
+      headers: { cookie: `${STATE_COOKIE}=${s.stateCookie}` },
+    })
+    expect(response.headers.get('location')).toBe('https://trip.test/')
+    expect(google.tokenBodies[0].get('redirect_uri')).toBe('https://trip.test/api/auth/google/callback')
+  })
+
+  it('ignores APP_ORIGINS entries that are not https origins', async () => {
+    h.env.APP_ORIGINS = 'http://trip.test, not a url'
+    const response = await h.raw('GET', '/api/auth/google/start')
+    const location = new URL(response.headers.get('location')!)
+    expect(location.searchParams.get('redirect_uri')).toBe(`${ORIGIN}/api/auth/google/callback`)
+  })
 })
 
 describe('callback', () => {
