@@ -76,9 +76,9 @@ describe('detectLocale()', () => {
     expect(detectLocale(['ja-JP'])).toBe('en')
   })
 
-  it('keeps the default when the browser says nothing', () => {
-    expect(detectLocale([])).toBe('zh-TW')
-    expect(detectLocale(undefined)).toBe('zh-TW')
+  it('falls back to English when the browser says nothing', () => {
+    expect(detectLocale([])).toBe('en')
+    expect(detectLocale(undefined)).toBe('en')
   })
 })
 

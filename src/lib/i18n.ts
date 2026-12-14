@@ -28,18 +28,41 @@ function readStored(storageKey: string): Locale | null {
   }
 }
 
+/**
+ * `?lang=en` or `?lang=zh-TW` in the address: forces that language and is saved as the choice, so
+ * a link (the owner's portfolio) can open the site in a given language
+ */
+function fromUrl(): Locale | null {
+  try {
+    const wanted = new URLSearchParams(globalThis.location?.search ?? '').get('lang')
+    return isLocale(wanted) ? wanted : null
+  } catch {
+    return null
+  }
+}
+
+function save(storageKey: string, locale: Locale): void {
+  try {
+    localStorage.setItem(storageKey, locale)
+  } catch {
+    // Storage disabled: the choice lasts for this page only
+  }
+}
+
 function applyToDocument(locale: Locale): void {
   if (typeof document === 'undefined') return
   document.documentElement.lang = locale
 }
 
 /**
- * Picks the locale before the first render: the stored choice, or on a first visit the browser's
- * languages (non-Chinese gets English). Keeps <html lang> in step afterwards. `storageKey` lets the
- * share page remember its language separately (DESIGN.md §5.8).
+ * Picks the locale before the first render: `?lang=` in the address (saved as the choice), else the
+ * stored choice, else on a first visit the browser's top language (non-Chinese gets English). Keeps
+ * <html lang> in step afterwards. `storageKey` lets the share page remember its language separately (DESIGN.md §5.8).
  */
 export function initLocale(storageKey: string = STORAGE_KEY): Locale {
-  const locale = readStored(storageKey) ?? detectLocale(globalThis.navigator?.languages)
+  const forced = fromUrl()
+  if (forced) save(storageKey, forced)
+  const locale = forced ?? readStored(storageKey) ?? detectLocale(globalThis.navigator?.languages)
   setCoreLocale(locale)
   applyToDocument(locale)
   subscribeLocale(applyToDocument)
@@ -48,11 +71,7 @@ export function initLocale(storageKey: string = STORAGE_KEY): Locale {
 
 /** Switches the interface language and remembers it */
 export function setLocale(locale: Locale, storageKey: string = STORAGE_KEY): void {
-  try {
-    localStorage.setItem(storageKey, locale)
-  } catch {
-    // Storage disabled: the choice lasts for this page only
-  }
+  save(storageKey, locale)
   setCoreLocale(locale)
 }
 
