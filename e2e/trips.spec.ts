@@ -51,7 +51,7 @@ const visibleNav = (page: Page) =>
 test('phone: create a trip, find it in the list, edit it, archive it', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: '還沒有旅程' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '一起規劃旅程，邊走邊分帳' })).toBeVisible()
   await shot(page, 'phone-empty')
 
   await page.getByRole('button', { name: '建立旅程' }).click()
@@ -220,7 +220,9 @@ test('English', async ({ browser }) => {
   const context = await browser.newContext({ locale: 'en-US' })
   const page = await context.newPage()
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Your trips' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Plan trips together, split costs as you go' }),
+  ).toBeVisible()
   await expect(page.getByRole('button', { name: 'New trip' })).toBeVisible()
   await context.close()
 })
