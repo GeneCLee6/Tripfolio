@@ -84,7 +84,7 @@ Button（primary／secondary／ghost／danger）、IconButton、Input、Select�
    - 繁中：台灣用語（建立、檔案、資訊、預設、登入、網址、連結、搜尋、設定、電子郵件）；只用「你」；中文句子用全形標點 ，。：；「」（）？，中英數之間照原本的半形空格；分隔用「 · 」（不用「・」）；分數用「／」（`{done}／{total}`）。「文件夾」是產品名（存護照、保單的地方），其他「檔案」就寫檔案。
    - 英文：**英式／澳式拼法**（colour、traveller、licence、centre、cancelled、uncategorised、Mum）；程式碼裡的 `color` 不受影響。句首大寫（sentence case）、按鈕動詞開頭、不用 "Please"、不用縮寫（could not、cannot；第一人稱按鈕「I’ll bring it」例外）；引號與撇號用彎引號 “ ” ’；用 "and" 不用 "&"；使用者內容名稱一律加 “{name}”。
    - 兩語的 `{佔位}` 一模一樣；改字不要讓 375 px 的按鈕或分頁變長（e10-t07 的 history 篩選就因此用 "Contribution"）。
-8. **預設語言**：`zh-TW`；第一次進站（localStorage 無紀錄）依 `navigator.languages`，非 `zh*` 用英文；之後以使用者切換為準（建議，總 PRD Q1b）。分享頁的語言切換獨立記憶。
+8. **預設語言**：`zh-TW`；第一次進站（localStorage 無紀錄）依 `navigator.languages` 的第一個語言：`zh*` 用繁中，其他或沒有資訊都用英文；網址帶 `?lang=en`／`?lang=zh-TW` 時直接用該語言並記成使用者的選擇（給作品集連結用，擁有者 2026-12-14）；之後以使用者切換為準（建議，總 PRD Q1b）。分享頁的語言切換獨立記憶。語言切換（中文／EN）在頂欄**所有寬度都直接露出**（手機也是），不收進偏好設定面板，讓第一次來的人不用找。
 
 ## 6. 無障礙
 

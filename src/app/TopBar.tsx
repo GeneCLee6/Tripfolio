@@ -135,8 +135,10 @@ export function TopBar({ tripName, trailing }: { tripName?: string; trailing?: R
         {tripName && <TripName>{tripName}</TripName>}
         <Spacer />
         <OfflineBadge />
+        {/* The language switch stays in the bar at every width, phones included, so a first-time
+            reader in either language can find it without opening the preferences sheet */}
+        <LanguageSwitch />
         <Switches>
-          <LanguageSwitch />
           <ThemeSwitch />
         </Switches>
         <PhoneOnly>
@@ -151,7 +153,6 @@ export function TopBar({ tripName, trailing }: { tripName?: string; trailing?: R
       <UpdatePrompt />
       <Sheet open={open} onClose={() => setOpen(false)} title={t('shell.preferences')}>
         <SheetBody>
-          <LanguageSwitch size="md" />
           <ThemeSwitch size="md" />
         </SheetBody>
       </Sheet>

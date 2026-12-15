@@ -67,13 +67,13 @@ export const getLanguage = getLocale
 export const setLanguage = setLocale
 
 /**
- * The locale for a first visit from the browser's preferred languages (DESIGN.md §5.8): Chinese of
- * any kind gets zh-TW, anything else English; no information keeps the default.
+ * The locale for a first visit from the browser's top preferred language (DESIGN.md §5.8): Chinese
+ * of any kind gets zh-TW, anything else English, and so does a browser that says nothing (owner,
+ * 2026-12-14: English is the fallback for every language that is not Chinese).
  */
 export function detectLocale(languages: readonly string[] | undefined): Locale {
   const first = languages?.find((language) => language.trim() !== '')
-  if (!first) return DEFAULT_LOCALE
-  return first.toLowerCase().startsWith('zh') ? 'zh-TW' : 'en'
+  return first?.trim().toLowerCase().startsWith('zh') ? 'zh-TW' : 'en'
 }
 
 /** Fills {name} placeholders; an unknown placeholder is left as written so that it shows up */
