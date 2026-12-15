@@ -84,3 +84,10 @@ export const PaletteIcon = (props: IconProps) => (
     <circle cx="15.5" cy="8.5" r="1" fill="currentColor" />
   </Icon>
 )
+
+export const BookIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M4 19.5V5a2 2 0 0 1 2-2h14v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H20v-5" />
+    <path d="M8 7h8M8 11h6" />
+  </Icon>
+)

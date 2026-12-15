@@ -26,6 +26,7 @@ import { color, duration, fontSize, fontWeight, media, radius, space } from '../
 import { Count, PageHeading, SectionTitle, Stack } from './parts.tsx'
 import { TripFormDialog } from './trip-form/TripFormDialog.tsx'
 import { TripListLifecycle } from './lifecycle/DeletedTrips.tsx'
+import { TripListWelcome } from './TripListWelcome.tsx'
 
 // The app's home (E1 設計方向): the trips this device holds a memberToken for, on three shelves —
 // coming up (with a countdown), on the road, past (archived ones too). No accounts: the list is
@@ -212,14 +213,8 @@ export default function TripListPage() {
       />
     )
   } else if (resource.data.trips.length === 0) {
-    content = (
-      <EmptyState
-        illustration="suitcase"
-        title={t('trips.empty.title')}
-        body={t('trips.empty.body')}
-        action={newButton}
-      />
-    )
+    // No trips: the welcome (title, New trip, what the app does) is the whole page, see below
+    content = null
   } else {
     const groups = groupTrips(resource.data.trips, (entry) => entry.trip, nowMs)
     content = TRIP_PHASES.filter((phase) => groups[phase].length > 0).map((phase) => (
@@ -240,18 +235,27 @@ export default function TripListPage() {
   }
 
   const hasTrips = resource.status === 'ready' && resource.data.trips.length > 0
+  const empty = resource.status === 'ready' && !hasTrips
   return (
     <Page>
-      <Stack $gap="xxl">
-        <PageHeading
-          title={t('trips.title')}
-          lead={t('trips.intro')}
-          actions={hasTrips ? newButton : undefined}
-        />
-        <AccountBar />
-        {content}
-        <TripListLifecycle onChange={resource.reload} />
-      </Stack>
+      {empty ? (
+        <Stack $gap="xl">
+          <TripListWelcome action={newButton} />
+          <AccountBar />
+          <TripListLifecycle onChange={resource.reload} />
+        </Stack>
+      ) : (
+        <Stack $gap="xxl">
+          <PageHeading
+            title={t('trips.title')}
+            lead={t('trips.intro')}
+            actions={hasTrips ? newButton : undefined}
+          />
+          <AccountBar />
+          {content}
+          <TripListLifecycle onChange={resource.reload} />
+        </Stack>
+      )}
       <TripFormDialog
         open={creating}
         onClose={() => setCreating(false)}
